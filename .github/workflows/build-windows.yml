@@ -1,0 +1,118 @@
+name: Build Windows x64 Release
+
+on:
+  push:
+    branches: [main, master]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64:
+    name: Build velox-player.exe + Windows 11 Installer
+    runs-on: windows-latest
+
+    env:
+      WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+      WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+
+    defaults:
+      run:
+        working-directory: rust-player
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (x86_64-pc-windows-msvc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-player
+
+      - name: Build optimized Windows x64 executable
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup -y --no-progress
+
+      - name: Sign velox-player.exe (if code signing certificate secret is configured)
+        if: env.WINDOWS_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          $pfxPath = "$env:RUNNER_TEMP\codesign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfxPath /p $env:WINDOWS_PFX_PASSWORD "target\x86_64-pc-windows-msvc\release\velox-player.exe"
+
+      - name: Compile Windows 11 Installer (velox-player-setup.exe)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = (Get-Command iscc.exe -ErrorAction Stop).Source
+          }
+          if (-not [string]::IsNullOrEmpty($env:WINDOWS_PFX_BASE64)) {
+            $pfxPath = "$env:RUNNER_TEMP\codesign.pfx"
+            $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+            $signArg = '/SVeloxSign=$q' + $signtool + '$q sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $q' + $pfxPath + '$q /p $q' + $env:WINDOWS_PFX_PASSWORD + '$q $f'
+            & $iscc /DUseSignTool $signArg "installer\velox-setup.iss"
+          } else {
+            & $iscc "installer\velox-setup.iss"
+          }
+
+      - name: Prepare clean release outputs (.exe installer, standalone .exe, and source .zip)
+        shell: pwsh
+        working-directory: .
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-release, dist-source/rust-player, dist-source/.github | Out-Null
+          Copy-Item "rust-player/installer/Output/velox-player-setup.exe" "dist-release/velox-player-setup.exe"
+          Copy-Item "rust-player/target/x86_64-pc-windows-msvc/release/velox-player.exe" "dist-release/velox-player.exe"
+          Copy-Item -Recurse "rust-player/src", "rust-player/native", "rust-player/installer", "rust-player/Cargo.toml", "rust-player/build.rs", "rust-player/app.manifest", "rust-player/README.md" "dist-source/rust-player/"
+          if (Test-Path "dist-source/rust-player/installer/Output") {
+            Remove-Item -Recurse -Force "dist-source/rust-player/installer/Output"
+          }
+          Copy-Item -Recurse ".github/workflows" "dist-source/.github/"
+          Compress-Archive -Path "dist-source/rust-player", "dist-source/.github" -DestinationPath "dist-release/velox-player-source.zip" -Force
+
+      - name: Upload installer artifact (Actions tab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: velox-player-setup-win64
+          path: dist-release/velox-player-setup.exe
+          if-no-files-found: error
+
+      - name: Upload standalone executable artifact (Actions tab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: velox-player-win64-exe
+          path: dist-release/velox-player.exe
+          if-no-files-found: error
+
+      - name: Upload source code artifact (Actions tab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: velox-player-source-code
+          path: dist-release/velox-player-source.zip
+          if-no-files-found: error
+
+      - name: Publish direct .exe and source .zip to GitHub Releases
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.1.{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('Velox Player {0}', github.ref_name) || format('Velox Player v1.1.{0}', github.run_number) }}
+          make_latest: true
+          files: |
+            dist-release/velox-player-setup.exe
+            dist-release/velox-player.exe
+            dist-release/velox-player-source.zip

@@ -1,0 +1,19 @@
+# Rust build artifacts
+/target/
+
+# Inno Setup output
+/installer/Output/
+
+# CI release packages
+/dist-release/
+/dist-source/
+
+# Local Windows signing certificates
+*.pfx
+*.p12
+
+# Windows and Visual Studio user files
+Thumbs.db
+*.user
+*.suo
+*.pdb
