@@ -75,11 +75,11 @@ jobs:
         working-directory: .
         run: |
           New-Item -ItemType Directory -Force -Path dist-release, dist-source/rust-player, dist-source/.github | Out-Null
-          Copy-Item "rust-player/installer/Output/velox-player-setup.exe" "dist-release/velox-player-setup.exe"
-          Copy-Item "rust-player/target/x86_64-pc-windows-msvc/release/velox-player.exe" "dist-release/velox-player.exe"
-          Copy-Item -Recurse "rust-player/src", "rust-player/native", "rust-player/installer", "rust-player/Cargo.toml", "rust-player/build.rs", "rust-player/app.manifest", "rust-player/README.md" "dist-source/rust-player/"
-          if (Test-Path "dist-source/rust-player/installer/Output") {
-            Remove-Item -Recurse -Force "dist-source/rust-player/installer/Output"
+          Copy-Item "installer/Output/velox-player-setup.exe" "dist-release/velox-player-setup.exe"
+          Copy-Item "target/x86_64-pc-windows-msvc/release/velox-player.exe" "dist-release/velox-player.exe"
+          Copy-Item -Recurse "src", "native", "installer", "Cargo.toml", "build.rs", "app.manifest", "README.md" "dist-source/"
+          if (Test-Path "dist-source/installer/Output") {
+            Remove-Item -Recurse -Force "dist-source/installer/Output"
           }
           Copy-Item -Recurse ".github/workflows" "dist-source/.github/"
           Compress-Archive -Path "dist-source/rust-player", "dist-source/.github" -DestinationPath "dist-release/velox-player-source.zip" -Force
