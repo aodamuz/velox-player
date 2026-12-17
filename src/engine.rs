@@ -47,7 +47,7 @@ impl IMFMediaEngineNotify_Impl for EngineNotify_Impl {
                 self.ready.store(true, Ordering::Release);
                 unsafe {
                     let _ = PostMessageW(
-                        Some(self.hwnd),
+                        self.hwnd,
                         WM_ENGINE_EVENT,
                         WPARAM(EVT_LOADED),
                         LPARAM(0),
@@ -56,7 +56,7 @@ impl IMFMediaEngineNotify_Impl for EngineNotify_Impl {
             }
             MF_MEDIA_ENGINE_EVENT_PLAYING | MF_MEDIA_ENGINE_EVENT_PAUSE => unsafe {
                 let _ = PostMessageW(
-                    Some(self.hwnd),
+                    self.hwnd,
                     WM_ENGINE_EVENT,
                     WPARAM(EVT_STATE_CHANGED),
                     LPARAM(0),
@@ -64,7 +64,7 @@ impl IMFMediaEngineNotify_Impl for EngineNotify_Impl {
             },
             MF_MEDIA_ENGINE_EVENT_ENDED => unsafe {
                 let _ = PostMessageW(
-                    Some(self.hwnd),
+                    self.hwnd,
                     WM_ENGINE_EVENT,
                     WPARAM(EVT_ENDED),
                     LPARAM(0),
@@ -72,7 +72,7 @@ impl IMFMediaEngineNotify_Impl for EngineNotify_Impl {
             },
             MF_MEDIA_ENGINE_EVENT_ERROR => unsafe {
                 let _ = PostMessageW(
-                    Some(self.hwnd),
+                    self.hwnd,
                     WM_ENGINE_EVENT,
                     WPARAM(EVT_ERROR),
                     LPARAM(param1 as isize),

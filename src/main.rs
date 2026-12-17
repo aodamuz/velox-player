@@ -542,7 +542,7 @@ fn run_deferred_op(state: &RefCell<AppState>, hwnd: HWND, op: DeferredOp) {
             }
         }
         DeferredOp::Quit => unsafe {
-            let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+            let _ = PostMessageW(hwnd, WM_CLOSE, WPARAM(0), LPARAM(0));
         },
     }
 }
@@ -675,7 +675,7 @@ fn main() -> windows::core::Result<()> {
         }
 
         // 30 Hz UI/timer tick for audio stage, OSD fade, and 500ms drawer auto-hide
-        let _ = SetTimer(Some(hwnd), TIMER_UI_TICK, 33, None);
+        let _ = SetTimer(hwnd, TIMER_UI_TICK, 33, None);
 
         let mut msg = MSG::default();
         loop {
@@ -720,7 +720,7 @@ unsafe extern "system" fn wnd_proc(
 
     match msg {
         WM_PAINT => {
-            let _ = ValidateRect(Some(hwnd), None);
+            let _ = ValidateRect(hwnd, None);
             if let Ok(mut s) = state.try_borrow_mut() {
                 s.render_frame(false);
             }
@@ -1008,7 +1008,7 @@ unsafe extern "system" fn wnd_proc(
             if let Ok(mut s) = state.try_borrow_mut() {
                 s.save_audio_prefs();
             }
-            let _ = KillTimer(Some(hwnd), TIMER_UI_TICK);
+            let _ = KillTimer(hwnd, TIMER_UI_TICK);
             let _ = DestroyWindow(hwnd);
             LRESULT(0)
         }
