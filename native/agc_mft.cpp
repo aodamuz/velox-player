@@ -1,3 +1,6 @@
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <mfapi.h>
 #include <mfidl.h>
@@ -8,6 +11,10 @@
 #include <cstring>
 #include <mutex>
 #include <algorithm>
+
+#ifndef MFT_SET_TYPE_FLAGS_TEST_ONLY
+#define MFT_SET_TYPE_FLAGS_TEST_ONLY 0x00000001
+#endif
 
 // Transparent broadband 0 dBFS Smart AGC + Soft-Knee Compressor + Brickwall Peak Limiter.
 // Applies a single identical scalar gain across all channels simultaneously so the
