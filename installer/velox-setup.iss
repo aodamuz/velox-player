@@ -27,11 +27,6 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesAssociations=yes
-; When SignTool is configured via ISCC (/SVeloxSign=...), Inno Setup signs setup + uninstaller:
-#ifdef UseSignTool
-SignTool=VeloxSign
-SignedUninstaller=yes
-#endif
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
