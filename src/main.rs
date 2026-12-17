@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use windows::core::{w, HSTRING};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MonitorFromWindow, ValidateRect, MONITORINFO, MONITOR_DEFAULTTONEAREST,
@@ -260,7 +260,7 @@ impl AppState {
                 unsafe {
                     let _ = SetWindowPos(
                         self.hwnd,
-                        Some(insert_after),
+                        insert_after,
                         0,
                         0,
                         0,
@@ -505,7 +505,7 @@ fn run_deferred_op(state: &RefCell<AppState>, hwnd: HWND, op: DeferredOp) {
                         let r = mi.rcMonitor;
                         let _ = SetWindowPos(
                             hwnd,
-                            Some(HWND_TOP),
+                            HWND_TOP,
                             r.left,
                             r.top,
                             r.right - r.left,
@@ -523,7 +523,7 @@ fn run_deferred_op(state: &RefCell<AppState>, hwnd: HWND, op: DeferredOp) {
                     };
                     let _ = SetWindowPos(
                         hwnd,
-                        Some(insert_after),
+                        insert_after,
                         0,
                         0,
                         0,
@@ -566,7 +566,7 @@ fn open_file_dialog_blocking(hwnd: HWND) -> Option<PathBuf> {
         ];
         let _ = dialog.SetFileTypes(&filters);
         let _ = dialog.SetOptions(FOS_FILEMUSTEXIST);
-        if dialog.Show(Some(hwnd)).is_ok() {
+        if dialog.Show(hwnd).is_ok() {
             if let Ok(item) = dialog.GetResult() {
                 if let Ok(pwstr) = item.GetDisplayName(SIGDN_FILESYSPATH) {
                     let result = pwstr.to_string().ok().map(PathBuf::from);
@@ -586,13 +586,14 @@ fn main() -> windows::core::Result<()> {
 
         let instance = GetModuleHandleW(None)?;
         let class_name = w!("VeloxPlayerWndClass");
-        let icon = LoadIconW(Some(instance.into()), windows::core::PCWSTR(1 as *const u16)).ok();
+        let hinstance = HINSTANCE::from(instance);
+        let icon = LoadIconW(hinstance, windows::core::PCWSTR(1 as *const u16)).ok();
 
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
             lpfnWndProc: Some(wnd_proc),
-            hInstance: instance.into(),
+            hInstance: hinstance,
             hIcon: icon.unwrap_or_default(),
             hIconSm: icon.unwrap_or_default(),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
@@ -612,7 +613,7 @@ fn main() -> windows::core::Result<()> {
             680,
             None,
             None,
-            Some(instance.into()),
+            hinstance,
             None,
         )?;
 

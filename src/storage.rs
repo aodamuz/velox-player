@@ -141,7 +141,7 @@ fn normalize_key(path: &Path) -> String {
 
 fn state_file_path() -> Option<PathBuf> {
     unsafe {
-        if let Ok(pwstr) = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_CREATE.0 as u32, None)
+        if let Ok(pwstr) = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_CREATE, None)
         {
             let dir_str = pwstr.to_string().ok();
             CoTaskMemFree(Some(pwstr.0 as *const _));
